@@ -1,0 +1,39 @@
+<html>
+<body>
+<h1>Consuming a REST API</h1>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Consuming a REST API</title>
+    <style>table, th, td { border: 2px solid purple; border-collapse: collapse; padding: 9px; }</style>
+</head>
+<body>
+    <button onclick="fetchData()">Get Data</button>
+    <table>
+        <thead><tr><th>factId</th><th>fact</th></tr></thead>
+        <tbody id="out"></tbody>
+    </table>
+    <img id="pic" src="https://i.natgeofe.com/n/548467d8-c5f1-4551-9f58-6817a8d2c45e/NationalGeographic_2572187_16x9.jpg?w=1200" alt="Cat Picture" width="200">
+
+    <script>
+        function fetchData() {
+            fetch('https://brianobruno.github.io/cats.json')
+                .then(res => res.json())
+                .then(data => {
+                    
+                    data.facts.sort((a, b) => a.factId - b.factId);
+                    
+                    document.getElementById('out').innerHTML = data.facts
+                        .map(item => `<tr><td>${item.factId}</td><td>${item.text}</td></tr>`)
+                        .join('');
+
+                  
+                    document.getElementById('pic').src = data.catPhoto;
+                });
+        }
+    </script>
+</body>
+</html>
