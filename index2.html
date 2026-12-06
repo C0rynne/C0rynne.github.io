@@ -1,0 +1,324 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Artist Artwork Explorer</title>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --card-bg: #ffffff;
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --accent: #0066cc;
+      --accent-hover: #004c99;
+      --border: #d2d2d7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    header p {
+      color: var(--muted);
+    }
+
+    .search-box {
+      display: flex;
+      gap: 0.5rem;
+      max-width: 600px;
+      margin: 0 auto 2rem auto;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 0.85rem 1rem;
+      font-size: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      padding: 0.85rem 1.5rem;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+      background-color: var(--accent);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    button:hover {
+      background-color: var(--accent-hover);
+    }
+
+    button:disabled {
+      background-color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .status {
+      text-align: center;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+      min-height: 1.5rem;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+    }
+
+    .image-wrapper {
+      width: 100%;
+      height: 260px;
+      background-color: #e5e5ea;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .image-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-body {
+      padding: 1.25rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+    }
+
+    .card-artist {
+      color: var(--accent);
+      font-weight: 500;
+      font-size: 0.95rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .card-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Museum Artwork Search</h1>
+      <p>Search for an artist (e.g., Van Gogh, Monet, Picasso, Hokusai) to view their works.</p>
+    </header>
+
+    <form class="search-box" id="searchForm">
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Enter an artist's name..."
+        required
+        autocomplete="off"
+      />
+      <button type="submit" id="searchBtn">Search</button>
+    </form>
+
+    <div class="status" id="statusMessage"></div>
+    <main class="gallery" id="gallery"></main>
+  </div>
+
+  <script>
+    const searchForm = document.getElementById("searchForm");
+    const searchInput = document.getElementById("searchInput");
+    const searchBtn = document.getElementById("searchBtn");
+    const statusMessage = document.getElementById("statusMessage");
+    const gallery = document.getElementById("gallery");
+
+    // Track active fetch requests to prevent race conditions if the user searches rapidly
+    let currentController = null;
+
+    searchForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const query = searchInput.value.trim();
+      if (!query) return;
+
+      await fetchArtworks(query);
+    });
+
+    async function fetchArtworks(artistQuery) {
+      // Cancel any ongoing request before starting a new one
+      if (currentController) {
+        currentController.abort();
+      }
+      currentController = new AbortController();
+
+      // Reset UI state
+      gallery.innerHTML = "";
+      statusMessage.textContent = `Searching artworks for "${artistQuery}"...`;
+      searchBtn.disabled = true;
+
+      try {
+        // Query the Art Institute of Chicago API for artworks matching the artist
+        const apiUrl = new URL("https://artic.edu");
+        apiUrl.searchParams.set("q", artistQuery);
+        apiUrl.searchParams.set("limit", "18");
+        apiUrl.searchParams.set(
+          "fields",
+          "id,title,artist_title,date_display,medium_display,image_id"
+        );
+
+        const response = await fetch(apiUrl.toString(), {
+          signal: currentController.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error(`Server responded with status ${response.status}`);
+        }
+
+        const json = await response.json();
+        const iiifBaseUrl = json.config?.iiif_url || "https://artic.edu";
+
+        // Filter out items that do not have an associated image_id
+        const validArtworks = (json.data || []).filter((art) => Boolean(art.image_id));
+
+        if (validArtworks.length === 0) {
+          statusMessage.textContent = `No artworks with available images found for "${artistQuery}". Try another artist.`;
+          return;
+        }
+
+        statusMessage.textContent = `Showing ${validArtworks.length} artworks related to "${artistQuery}"`;
+        renderArtworks(validArtworks, iiifBaseUrl);
+      } catch (error) {
+        // Ignore abort errors caused by rapid re-searching
+        if (error.name === "AbortError") return;
+
+        console.error("Artwork fetch failed:", error);
+        statusMessage.textContent =
+          "Something went wrong while fetching artworks. Please check your connection and try again.";
+      } finally {
+        searchBtn.disabled = false;
+      }
+    }
+
+    function renderArtworks(artworks, iiifBaseUrl) {
+      const fragment = document.createDocumentFragment();
+
+      artworks.forEach((art) => {
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const imageWrapper = document.createElement("div");
+        imageWrapper.className = "image-wrapper";
+
+        const img = document.createElement("img");
+        img.src = `${iiifBaseUrl}/${art.image_id}/full/843,/0/default.jpg`;
+        img.alt = art.title || "Artwork";
+        img.loading = "lazy";
+
+        // Fallback if a specific image fails to load from the server
+        img.onerror = () => {
+          card.remove();
+        };
+
+        imageWrapper.appendChild(img);
+
+        const cardBody = document.createElement("div");
+        cardBody.className = "card-body";
+
+        const topInfo = document.createElement("div");
+
+        const title = document.createElement("h2");
+        title.className = "card-title";
+        title.textContent = art.title || "Untitled";
+
+        const artist = document.createElement("p");
+        artist.className = "card-artist";
+        artist.textContent = art.artist_title || "Unknown Artist";
+
+        topInfo.appendChild(title);
+        topInfo.appendChild(artist);
+
+        const meta = document.createElement("p");
+        meta.className = "card-meta";
+        const dateText = art.date_display || "Date unknown";
+        const mediumText = art.medium_display ? ` • ${art.medium_display}` : "";
+        meta.textContent = `${dateText}${mediumText}`;
+
+        cardBody.appendChild(topInfo);
+        cardBody.appendChild(meta);
+
+        card.appendChild(imageWrapper);
+        card.appendChild(cardBody);
+        fragment.appendChild(card);
+      });
+
+      gallery.appendChild(fragment);
+    }
+
+    // Load a default artist on initial page open
+    window.addEventListener("DOMContentLoaded", () => {
+      searchInput.value = "Claude Monet";
+      fetchArtworks("Claude Monet");
+    });
+  </script>
+</body>
+
+</html>
+
