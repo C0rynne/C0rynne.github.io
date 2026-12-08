@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Artwork Gallery Search</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: #f4f4f6;
+      color: #1f2328;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      color: #57606a;
+      margin-bottom: 1.25rem;
+    }
+
+    .search-form {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      max-width: 550px;
+      margin: 0 auto 1rem;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      font-size: 1rem;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: #0969da;
+    }
+
+    button.search-btn {
+      padding: 0.75rem 1.5rem;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #ffffff;
+      background-color: #0969da;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button.search-btn:hover {
+      background-color: #0860ca;
+    }
+
+    .quick-tags {
+      display: none;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+
+    .tag-btn {
+      background: #ffffff;
+      border: 1px solid #d0d7de;
+      border-radius: 999px;
+      padding: 0.35rem 0.9rem;
+      font-size: 0.85rem;
+      color: #24292f;
+      cursor: pointer;
+    }
+
+    .tag-btn:hover {
+      background: #eaeef2;
+    }
+
+    .status {
+      text-align: center;
+      margin: 1rem 0 2rem;
+      font-size: 1rem;
+      color: #57606a;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .card img {
+      width: 100%;
+      height: 240px;
+      object-fit: cover;
+      background-color: #eaeef2;
+    }
+
+    .card-body {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      flex: 1;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .card-meta {
+      font-size: 0.9rem;
+      color: #57606a;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Artwork Search</h1>
+      <p class="subtitle">Type an artist's name or pick one below to view their paintings.</p>
+
+      <form class="search-form" id="searchForm">
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="e.g., Van Gogh, Monet, Picasso, Hokusai..."
+          required
+        />
+        <button type="submit" class="search-btn">Search</button>
+      </form>
+
+      <div class="quick-tags" id="quickTags">
+        <button type="button" class="tag-btn" data-artist="Vincent van Gogh">Van Gogh</button>
+        <button type="button" class="tag-btn" data-artist="Claude Monet">Monet</button>
+        <button type="button" class="tag-btn" data-artist="Pablo Picasso">Picasso</button>
+        <button type="button" class="tag-btn" data-artist="Katsushika Hokusai">Hokusai</button>
+        <button type="button" class="tag-btn" data-artist="Rembrandt">Rembrandt</button>
+        <button type="button" class="tag-btn" data-artist="Leonardo da Vinci">Da Vinci</button>
+        <button type="button" class="tag-btn" data-artist="Frida Kahlo">Frida Kahlo</button>
+      </div>
+    </header>
+
+    <p class="status" id="statusMessage"></p>
+    <main class="gallery" id="gallery"></main>
+  </div>
+
+   <script>
+    function makeArtPlaceholder(title, artist, colors) {
+      const svg = `<svg xmlns="http://w3.org" width="600" height="400" viewBox="0 0 600 400">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${colors[0]}"/>
+            <stop offset="50%" stop-color="${colors[1]}"/>
+            <stop offset="100%" stop-color="${colors[2]}"/>
+          </linearGradient>
+        </defs>
+        <rect width="600" height="400" fill="url(#g)"/>
+        <circle cx="470" cy="95" r="45" fill="#fff6cc" opacity="0.75"/>
+        <path d="M0 290 Q160 220 320 280 T600 260 L600 400 L0 400 Z" fill="#101828" opacity="0.55"/>
+        <text x="30" y="340" fill="#ffffff" font-family="Georgia, serif" font-size="26" font-weight="bold">${title}</text>
+        <text x="30" y="372" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="16">${artist}</text>
+      </svg>`;
+      return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    }
+
+    const ARTWORKS = [
+      {
+        artist: "Vincent van Gogh",
+        title: "The Starry Night",
+        date: "1889",
+        medium: "Oil on canvas",
+        colors: ["#1d3557", "#457b9d", "#f4a261"],
+        image: "https://www.moma.org/d/assets/W1siZiIsIjIwMjAvMTEvMTEvMWVpN2JoYmh1al9TdGFycnlfTmlnaHQuanBnIl0sWyJwIiwiY29udmVydCIsIi1xdWFsaXR5IDkwIC1yZXNpemUgMjAwMHgyMDAwXHUwMDNlIl1d/Starry-Night.jpg?sha=02f6c37348cefaf3"
+      },
+      {
+        artist: "Vincent van Gogh",
+        title: "La Berceuse, Woman Rocking a Cradle)",
+        date: "1889",
+        medium: "Oil on canvas",
+        colors: ["#e9c46a", "#f4a261", "#2a9d8f"],
+        image: "https://collectionapi.metmuseum.org/api/collection/v1/iiif/437984/1964024/main-image"
+      },
+      {
+        artist: "Claude Monet",
+        title: "Impression, Sunrise",
+        date: "1872",
+        medium: "Oil on canvas",
+        colors: ["#3d5a80", "#98c1d9", "#ee6c4d"],
+        image: "https://www.marmottan.fr/wp-content/themes/marmottan2019/collection/full/4014.jpg');"
+      },
+      {
+        artist: "Claude Monet",
+        title: "Water Lilies",
+        date: "1919",
+        medium: "Oil on canvas",
+        colors: ["#2d6a4f", "#52b788", "#95d5b2"],
+        image: "https://www.artic.edu/iiif/2/3c27b499-af56-f0d5-93b5-a7f2f1ad5813/full/1686,/0/default.jpg"
+      },
+      {
+        artist: "Pablo Picasso",
+        title: "The Old Guitarist",
+        date: "1903–1904",
+        medium: "Oil on panel",
+        colors: ["#1b263b", "#415a77", "#778da9"],
+        image: "https://www.artic.edu/iiif/2/4e7f3081-179a-af18-8abd-7908a7ae8c4e/full/843,/0/default.jpg"
+      },
+      {
+        artist: "Katsushika Hokusai",
+        title: "The Great Wave off Kanagawa",
+        date: "c. 1831",
+        medium: "Polychrome woodblock print",
+        colors: ["#003049", "#669bbc", "#fdf0d5"],
+        image: "https://collectionapi.metmuseum.org/api/collection/v1/iiif/45434/134438/main-image"
+      },
+      {
+        artist: "Rembrandt",
+        title: "The Night Watch",
+        date: "1642",
+        medium: "Oil on canvas",
+        colors: ["#2b2118", "#6f4e37", "#d4a373"],
+        image: "https://iiif.micr.io/PJEZO/73,73,14459,11936/^600,/0/default.webp"
+      },
+      {
+        artist: "Leonardo da Vinci",
+        title: "Mona Lisa",
+        date: "c. 1503–1506",
+        medium: "Oil on poplar panel",
+        colors: ["#3a4f41", "#8d9b6a", "#d4a373"],
+        image: "https://api-www.louvre.fr/sites/default/files/2020-12/leonard-de-vinci-la-joconde-portrait-de-monna-lisa-detail.jpg"
+      },
+      {
+        artist: "Frida Kahlo",
+        title: "The Two Fridas",
+        date: "1939",
+        medium: "Oil on canvas",
+        colors: ["#6a040f", "#d00000", "#ffba08"],
+        image: "https://www.fridakahlo.org/assets/img/paintings/the-two-fridas.jpg"
+      },
+      {
+        artist: "Vincent van Gogh",
+        title: "Wheat Field with Cypresses",
+        date: "1889",
+        medium: "Oil on canvas",
+        colors: ["#e9c46a", "#f4a261", "#2a9d8f"],
+        image: "https://collectionapi.metmuseum.org/api/collection/v1/iiif/436535/2383011/main-image"
+      },
+      {
+        artist: "Vincent van Gogh",
+        title: "Irises",
+        date: "1890",
+        medium: "Oil on canvas",
+        colors: ["#e9c46a", "#f4a261", "#2a9d8f"],
+        image: "https://collectionapi.metmuseum.org/api/collection/v1/iiif/436528/1447063/main-image"
+      },
+       {
+        artist: "Claude Monet",
+        title: "Chrysanthemums",
+        date: "1882",
+        medium: "Oil on canvas",
+        colors: ["#3d5a80", "#98c1d9", "#ee6c4d"],
+        image: "https://collectionapi.metmuseum.org/api/collection/v1/iiif/437115/796122/source"
+      },
+       {
+        artist: "Claude Monet",
+        title: "Dr. Leclenché",
+        date: "1864",
+        medium: "Oil on canvas",
+        colors: ["#3d5a80", "#98c1d9", "#ee6c4d"],
+        image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT-kewKzN2YDVMis3q2trjJhP-eiaYgKt1M36SMef5X6A&s=10"
+      },
+      {
+        artist: "Pablo Picasso",
+        title: "Gertrude Stein",
+        date: "1905–6",
+        medium: "Oil on panel",
+        colors: ["#1b263b", "#415a77", "#778da9"],
+        image: "https://cdn.sanity.io/images/cctd4ker/production/65bf7e5ed53e2c5b9ce2d25cd7b116ab4d312bfd-864x1080.jpg?w=3840&q=75&fit=max&auto=format"
+      },
+      {
+        artist: "Pablo Picasso",
+        title: "Nude in an Armchair",
+        date: "1909",
+        medium: "Oil on panel",
+        colors: ["#1b263b", "#415a77", "#778da9"],
+        image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSg3PjM1uvNansLmhwQCODuH8Y27IqRFvvMDFmsGsQ_LShTZhmY_qp7pQU&s=10"
+      },
+      {
+        artist: "Pablo Picasso",
+        title: "The Blind Man's Meal",
+        date: "1903",
+        medium: "Oil on panel",
+        colors: ["#1b263b", "#415a77", "#778da9"],
+        image: "https://collectionapi.metmuseum.org/api/collection/v1/iiif/488596/1009265/source"
+      },
+      {
+        artist: "Katsushika Hokusai",
+        title: "The New Fields at Ōno in Suruga Province (Sunshū Ōno shinden)",
+        date: "c. 1830-32",
+        medium: " Woodblock print; ink and color on paper",
+        colors: ["#003049", "#669bbc", "#fdf0d5"],
+        image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR7ktz9ybHFXwzj8hTGHLNmwUqLooEiYxa-_TfnwHKf8beVxyHo-g1Z2Qoh&s=10"
+      },
+       {
+        artist: "Katsushika Hokusai",
+        title: "Storm below Mount Fuji (Sanka no haku u)",
+        date: "c. 1830-32",
+        medium: " Woodblock print; ink and color on paper",
+        colors: ["#003049", "#669bbc", "#fdf0d5"],
+        image: "https://collectionapi.metmuseum.org/api/collection/v1/iiif/57006/140188/main-image"
+      },
+      {
+        artist: "Katsushika Hokusai",
+        title: "Sekiya Village on the Sumida River (Sumidagawa Sekiya no sato)",
+        date: "c. 1830-32",
+        medium: " Woodblock print; ink and color on paper",
+        colors: ["#003049", "#669bbc", "#fdf0d5"],
+        image: "https://collectionapi.metmuseum.org/api/collection/v1/iiif/55742/140328/main-image"
+      },
+      {
+        artist: "Rembrandt",
+        title: "Man with a Magnifying Glass",
+        date: "1660",
+        medium: "Oil on canvas",
+        colors: ["#2b2118", "#6f4e37", "#d4a373"],
+        image: "https://collectionapi.metmuseum.org/api/collection/v1/iiif/437399/795778/main-image"
+      },
+      {
+        artist: "Rembrandt",
+        title: "Aristotle with a Bust of Homer",
+        date: "1653",
+        medium: "Oil on canvas",
+        colors: ["#2b2118", "#6f4e37", "#d4a373"],
+        image: "https://collectionapi.metmuseum.org/api/collection/v1/iiif/437394/2211141/main-image"
+      },
+      {
+        artist: "Rembrandt",
+        title: "Lieven Willemsz van Coppenol",
+        date: "1606–1669",
+        medium: "Oil on canvas",
+        colors: ["#2b2118", "#6f4e37", "#d4a373"],
+        image: "https://collectionapi.metmuseum.org/api/collection/v1/iiif/437417/795869/main-image"
+      },
+       {
+        artist: "Leonardo da Vinci",
+        title: "The Head of the Virgin in Three-Quarter View Facing Right",
+        date: "1510–13",
+        medium: "Oil on poplar panel",
+        colors: ["#3a4f41", "#8d9b6a", "#d4a373"],
+        image: "https://collectionapi.metmuseum.org/api/collection/v1/iiif/337496/739534/main-image"
+      },
+        {
+        artist: "Frida Kahlo",
+        title: "Self-Portrait with Cropped Hair",
+        date: "1940",
+        medium: "Oil on canvas",
+        colors: ["#6a040f", "#d00000", "#ffba08"],
+        image: "https://www.moma.org/media/W1siZiIsIjQ5NDA4NSJdLFsicCIsImNvbnZlcnQiLCItcXVhbGl0eSA5MCAtcmVzaXplIDIwMDB4MjAwMFx1MDAzZSJdXQ.jpg?sha=8e5f2e8b5844fd7b"
+      },
+       {
+        artist: "Frida Kahlo",
+        title: "My Grandparents, My Parents, and I",
+        date: "1936",
+        medium: "Oil on canvas",
+        colors: ["#6a040f", "#d00000", "#ffba08"],
+        image: "https://www.moma.org/media/W1siZiIsIjQ3NTU1MiJdLFsicCIsImNvbnZlcnQiLCItcXVhbGl0eSA5MCAtcmVzaXplIDUxMng1MTJcdTAwM2UiXV0.jpg?sha=c411357c15216300"
+      },
+
+
+    ];
+
+    const searchForm = document.getElementById("searchForm");
+    const searchInput = document.getElementById("searchInput");
+    const statusMessage = document.getElementById("statusMessage");
+    const gallery = document.getElementById("gallery");
+    const quickTags = document.getElementById("quickTags");
+
+    function searchArtist(query) {
+      const cleanQuery = query.trim().toLowerCase();
+      if (!cleanQuery) return;
+
+      const matches = ARTWORKS.filter((art) =>
+        art.artist.toLowerCase().includes(cleanQuery)
+      );
+
+      if (matches.length === 0) {
+        statusMessage.textContent = `No paintings found for "${query}". Try Van Gogh, Monet, Picasso, Hokusai, Rembrandt, Da Vinci, or Frida Kahlo.`;
+        gallery.innerHTML = "";
+        return;
+      }
+
+      statusMessage.textContent = `Showing ${matches.length} painting${matches.length > 1 ? "s" : ""} matching "${query}"`;
+      gallery.innerHTML = "";
+
+      matches.forEach((art) => {
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const img = document.createElement("img");
+        img.src = art.image;
+        img.alt = art.title;
+        img.onerror = () => {
+          img.src = makeArtPlaceholder(art.title, art.artist, art.colors);
+        };
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+        body.innerHTML = `
+          <h2 class="card-title">${art.title}</h2>
+          <p class="card-meta"><strong>Artist:</strong> ${art.artist}</p>
+          <p class="card-meta"><strong>Date:</strong> ${art.date}</p>
+          <p class="card-meta"><strong>Medium:</strong> ${art.medium}</p>
+        `;
+
+        card.appendChild(img);
+        card.appendChild(body);
+        gallery.appendChild(card);
+      });
+    }
+
+    searchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      searchArtist(searchInput.value);
+    });
+
+    quickTags.addEventListener("click", (e) => {
+      if (e.target.classList.contains("tag-btn")) {
+        const artistName = e.target.dataset.artist;
+        searchInput.value = artistName;
+        searchArtist(artistName);
+      }
+    });
+const searchURL = `https://metmuseum.org{encodeURIComponent(query)}`;
+  
+  </script>
+
